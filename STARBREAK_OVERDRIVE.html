@@ -71,6 +71,16 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .panel h1, .panel h2 { margin: 6px 0 10px; letter-spacing: 0.08em; }
 .panel h2 { font-size: 30px; color: var(--cyan); text-shadow: 0 0 16px rgba(95, 243, 255, 0.6); }
 .panel p { margin: 8px 0; color: var(--dim); font-size: 18px; }
+/* [overdrive] How to Play: six big lines, details tucked behind MORE DETAILS */
+.howMain { list-style: none; margin: 4px 0 6px; padding: 0; text-align: left; }
+.howMain li { margin: 0 0 12px; padding: 10px 14px; border-radius: 14px; background: rgba(95, 243, 255, 0.06); border-left: 4px solid rgba(95, 243, 255, 0.45);
+  font-size: 22px; line-height: 1.28; color: var(--ink); }
+.howMore { text-align: center; border-top: 1px solid rgba(95, 243, 255, 0.2); margin-top: 4px; padding-top: 4px; }
+.howMore p { font-size: 16px; }
+.howMore.hidden { display: none; }
+#bHowMore { min-height: 48px; font-size: 17px; }
+html[data-tier=phone] .howMain li { font-size: 18px; padding: 8px 11px; margin-bottom: 8px; }
+@media (max-width: 420px) { .howMain li { font-size: 18px; } }
 .btn { display: block; width: 100%; min-height: 56px; margin: 10px 0; border-radius: 14px; border: 2px solid rgba(95, 243, 255, 0.55); background: linear-gradient(180deg, rgba(20, 60, 90, 0.9), rgba(8, 24, 44, 0.9));
   font-size: 20px; font-weight: 800; letter-spacing: 0.06em; color: #fff; }
 .btn.primary { border-color: var(--cyan); background: linear-gradient(180deg, #1aa6c8, #0b5c86); box-shadow: 0 0 22px rgba(95, 243, 255, 0.35); }
@@ -207,8 +217,18 @@ html.sbPulseR #vpad-badge { right: auto !important; left: calc(10px + env(safe-a
   </div>
 </div>
 <div class="screen hidden" id="sHow">
-  <div class="panel">
+  <div class="panel howPanel">
     <h2>HOW TO PLAY</h2>
+    <ul class="howMain">
+      <li><b style="color:#fff">Move</b> — drag on iPad/iPhone · mouse, arrows or WASD on Mac</li>
+      <li><b style="color:#fff">Fire is automatic</b> — line up under enemies</li>
+      <li><b style="color:#5ff3ff">PULSE</b> (button · Space · A) — wipes bullets, flings rocks into enemies</li>
+      <li><b style="color:#ff6a8a">Protect the station</b> — stop red-lane Breachers before they land</li>
+      <li><b style="color:#c3a2ff">Every 5th wave: Sector Trial</b> — no risk; Silver or Gold unlocks a run power</li>
+      <li><b style="color:#ffc04a">Co-op &amp; Xbox</b> — pick 2 PLAYERS, press A on controller 2</li>
+    </ul>
+    <button class="btn" id="bHowMore" aria-expanded="false" aria-controls="howMore">MORE DETAILS ▾</button>
+    <div id="howMore" class="howMore hidden">
     <p><b style="color:#fff">Move</b> — iPad/iPhone: drag anywhere (the ship moves with your finger, it never jumps). Mac: just move the mouse, or use arrows / WASD.</p>
     <p><b style="color:#fff">Shooting is automatic.</b> Aim by lining up under enemies.</p>
     <p><b style="color:#5ff3ff">PULSE</b> (button / click / Space) clears nearby bullets, shields you for a moment and flings asteroids. Glowing asteroids smash enemies and set off chains for a score multiplier — and can’t hurt you.</p>
@@ -218,6 +238,7 @@ html.sbPulseR #vpad-badge { right: auto !important; left: calc(10px + env(safe-a
     <p><b style="color:#ffc04a">2 players (co-op)</b> — on the title pick 2 PLAYERS (or press 2), then press A on controller 2. Controller 1 (or keyboard, mouse, touch) flies the cyan ship, controller 2 the amber one. Score and scrap are shared; a player who runs out of ships comes back with the next extra ship or a REVIVE in the upgrade bay.</p>
     <p>Mac keys: P/Esc pause · M mute · R restart · F full screen</p>
     <p><b style="color:#fff">Xbox controller</b> — left stick moves (push gently to creep, all the way for full speed) or D-pad · <b style="color:#5ff3ff">A</b> pulse · <b style="color:#fff">Start</b> pause · B back · Y mute · View restart · hold the left stick in for a second for full screen. In menus, the D-pad picks and A presses.</p>
+    </div>
     <button class="btn primary" data-back>BACK</button>
   </div>
 </div>
@@ -1143,7 +1164,7 @@ html.sbPulseR #vpad-badge { right: auto !important; left: calc(10px + env(safe-a
       let l = Ke() || 300,
         u = Math.max(0, (n.W - l) / 2 - 30);
       return (
-        (c.x = n.W / 2 + Math.sin(c.t * 0.33) * Math.min(u, 70)),
+        (c.x = n.W / 2 + Math.sin(c.t * 0.33) * Math.min(u, 70) + (c.ox || 0)), // [overdrive] + tail-rush lane offset
         n.phase === "wave" && (c.y += N.descent * d * ((n.def && n.def.speedMul) || 1)),
         n.phase === "intro" && n.phaseT > (n.wave === 0 ? 0.8 : 1.2) && ((n.phase = "wave"), (n.phaseT = 0)),
         is(d),
@@ -1275,7 +1296,8 @@ html.sbPulseR #vpad-badge { right: auto !important; left: calc(10px + env(safe-a
           }
         }
       }
-      if (d.dive && ((t.dive -= b), t.dive <= 0 && n.phase === "wave")) {
+      (t.dgap = Math.max(0, (t.dgap || 0) - b)); // [overdrive] gap after an early-wave dive
+      if (d.dive && ((t.dive -= b), t.dive <= 0 && n.phase === "wave" && !Dv_busy(a))) {
         t.dive = d.dive * ke(n, 0.85, 1.15) * (o ? kt.diveMul : 1) * sbL("diveMul");
         let l = a.filter((u) => u.kind === "diver" && u.state === "form");
         if (l.length) {
@@ -1310,6 +1332,7 @@ html.sbPulseR #vpad-badge { right: auto !important; left: calc(10px + env(safe-a
           (n.initialCount = n.enemies.length),
           p("callout", { text: t.group === c.length ? "FINAL GROUP" : "INCOMING" }));
       }
+      Tl_tick(b, a, c); // [overdrive] the last few enemies press in so a wave never stalls
     }
     function qt(b, d) {
       let t = Co_target(b), // [coop] nearer / random living player
@@ -1365,6 +1388,7 @@ html.sbPulseR #vpad-badge { right: auto !important; left: calc(10px + env(safe-a
         (b.state = "dive"),
         (b.st = 0),
         (b.pathT = 0),
+        (b.slow = Dv_early() ? DV_EARLY_SLOW : 1),
         p("diver_dive", { x: w(b.x) }),
         n.wave >= 6 || n.mode === "endless")
       ) {
@@ -1413,7 +1437,7 @@ html.sbPulseR #vpad-badge { right: auto !important; left: calc(10px + env(safe-a
             t.st >= 0 &&
               !t.warned &&
               ((t.warned = !0), p("diver_warn", { x: w(t.x), wx: t.x, wy: t.y, side: t.dside })),
-            t.st >= sbL("diveWarn") + (o ? sbEasy.diveWarn : 0) && $t(t));
+            t.st >= sbL("diveWarn") + (o ? sbEasy.diveWarn : 0) + (Dv_early() ? DV_EARLY_WARN : 0) && $t(t));
         else if (t.state === "ribbon") {
           // [overdrive] Sector Trial target flying its Catmull-Rom ribbon; escapes when the path ends
           if (t.st < 0) continue;
@@ -1428,14 +1452,14 @@ html.sbPulseR #vpad-badge { right: auto !important; left: calc(10px + env(safe-a
         } else if (t.state === "dive") {
           t.pathT += b * d;
           let u = t.path.length - 3,
-            m = 2.9,
+            m = 2.9 * (t.slow || 1), // [overdrive] early-wave dives run slower
             x = Math.min(u - 1e-6, (t.pathT / m) * u),
             [M, g] = mt(t.path, x);
           ((t.vx = (M - t.x) / b),
             (t.vy = (g - t.y) / b),
             (t.x = M),
             (t.y = g),
-            t.pathT >= m && ((t.state = "enter"), (t.st = 0), (t.ex = t.x), (t.ey = -60)));
+            t.pathT >= m && ((t.state = "enter"), (t.st = 0), (t.ex = t.x), (t.ey = -60), Dv_done()));
         } else
           t.state === "bwarn"
             ? (t.stun ? 0 : t.boss ? (t.y += 40 * b) : ((t.x = a), (t.y = c)), // [overdrive] stunned: hold where knocked
@@ -2427,6 +2451,61 @@ html.sbPulseR #vpad-badge { right: auto !important; left: calc(10px + env(safe-a
         ((t.hitIds.boss = 1), re(t.dmg, t.x, t.y) || p("shield_hit", { x: w(t.x), wx: t.x, wy: t.y }));
     }
     y.trialTotal = () => TR_SIZES.reduce((a, b) => a + b, 0);
+    // [overdrive] playtest fixes (sim side)
+    // Early diver waves (on-ramp k < 0.5: waves/levels 1-2): one diver at a time, a 1.0 s gap after each dive,
+    // +0.45 s of telegraph flash and an 18% slower swoop. Later waves are untouched.
+    var DV_EARLY_WARN = 0.45,
+      DV_EARLY_SLOW = 1.18,
+      DV_EARLY_GAP = 1.0,
+      TL_LEFT = 3, // tail rush once this many enemies (or fewer) remain after the last group is in ...
+      TL_FINAL = 8, // ... or this many seconds after FINAL GROUP once the group is down to TL_FINAL_LEFT
+      TL_FINAL_LEFT = 6, // (a full, freshly arrived final group is a fight, not a stall)
+      TL_VX = 90, // px/s the formation slides toward the player's lane
+      TL_VY = 34, // px/s it descends (was 2.6 px/s)
+      TL_FLOOR = Ve - 330, // lowest formation row stops here, well above the ship and the station
+      TL_DIVE = 1.6; // s between tail dives (one at a time)
+    function Dv_early() {
+      return sbK() < 0.5;
+    }
+    function Dv_busy(a) {
+      return Dv_early() && ((n.timers && n.timers.dgap > 0) || a.some((u) => u.state === "dwarn" || u.state === "dive"));
+    }
+    function Dv_done() {
+      Dv_early() && n.timers && (n.timers.dgap = DV_EARLY_GAP);
+    }
+    function Tl_tick(b, a, c) {
+      let t = n.timers;
+      if (n.phase !== "wave" || !a.length || !t) return;
+      let last = t.group >= c.length;
+      if (!last) return;
+      c.length && (t.fin = (t.fin || 0) + b);
+      if (!t.tail) {
+        if (a.length > TL_LEFT && !(c.length && t.fin >= TL_FINAL && a.length <= TL_FINAL_LEFT)) return;
+        ((t.tail = 1), (t.tdv = 0.8), p("tail_rush", { n: a.length }));
+      }
+      let f = a.filter((u) => u.state === "form" || u.state === "dwarn");
+      if (f.length) {
+        // slide the formation so one straggler at a time (the one nearest the ship's lane) sits over the ship
+        let P = n.player.alive || !n.coop ? n.player : n.co.pl[1],
+          lo = 1e9,
+          hi = -1e9,
+          ly = -1e9,
+          F = f.find((u) => u.id === t.focus);
+        for (let u of f) ((lo = Math.min(lo, u.x - u.r)), (hi = Math.max(hi, u.x + u.r)), (ly = Math.max(ly, u.y)));
+        F || ((F = f.reduce((m, u) => (Math.abs(u.x - P.x) < Math.abs(m.x - P.x) ? u : m))), (t.focus = F.id));
+        let want = pe(P.x - F.x, -TL_VX * b, TL_VX * b),
+          dx = pe(want, 24 - lo, n.W - 24 - hi);
+        n.form.ox = (n.form.ox || 0) + dx;
+        // formation pinned against a wall: the focus straggler leaves its slot and slides the rest of the way itself
+        want !== dx && (F.sx += pe(want - dx, F.r + 24 - (F.x + dx), n.W - 24 - F.r - (F.x + dx)));
+        ly < TL_FLOOR && (n.form.y += Math.min(TL_VY * b, TL_FLOOR - ly));
+      }
+      if (((t.tdv -= b), t.tdv > 0)) return;
+      t.tdv = TL_DIVE;
+      if (a.some((u) => u.state === "dwarn" || u.state === "dive") || (Dv_early() && t.dgap > 0)) return;
+      let l = a.filter((u) => u.kind === "diver" && u.state === "form");
+      l.length && bt(xt(n, l));
+    }
     // [overdrive] ===== end sim side =====
     // [coop] ===== end sim side =====
     // [powerups] [shop] ===== end sim side =====
@@ -5220,28 +5299,38 @@ html.sbPulseR #vpad-badge { right: auto !important; left: calc(10px + env(safe-a
   }
   function Ys(e) {
     let o = {};
-    ((o.bullet_enemy = te(30, 30, e, (i) => {
-      ((i.fillStyle = K(i, 0, 0, 0, 15, [
-        [0, "rgba(255,60,170,0.95)"],
-        [0.3, "rgba(255,47,160,0.6)"],
-        [0.6, "rgba(255,40,140,0.18)"],
-        [1, "rgba(255,40,140,0)"],
+    // [overdrive] playtest fix: enemy bullets read at a glance. Visible body r 9.6 (was ~5.6), dark contrast rim,
+    // hot pink/red glow, white-hot core. Baked once, so reduced motion and low quality draw the same sprite.
+    ((o.bullet_enemy = te(48, 48, e, (i) => {
+      ((i.fillStyle = K(i, 0, 0, 0, 24, [
+        [0, "rgba(255,70,130,1)"],
+        [0.38, "rgba(255,40,110,0.55)"],
+        [0.7, "rgba(255,30,90,0.16)"],
+        [1, "rgba(255,30,90,0)"],
       ])),
         i.beginPath(),
-        i.arc(0, 0, 15, 0, V),
+        i.arc(0, 0, 24, 0, V),
         i.fill(),
         i.beginPath(),
-        i.arc(0, 0, 5.2, 0, V),
-        (i.fillStyle = O.bulletEnemyHot),
+        i.arc(0, 0, 10.4, 0, V),
+        (i.fillStyle = "rgba(24,0,12,0.9)"),
         i.fill(),
         i.beginPath(),
-        i.arc(0, 0, 3.4, 0, V),
-        (i.fillStyle = O.bulletEnemyCore),
+        i.arc(0, 0, 9, 0, V),
+        (i.fillStyle = "#ff2d6f"),
         i.fill(),
-        (i.lineWidth = 1.2),
-        (i.strokeStyle = "rgba(255,47,160,0.95)"),
         i.beginPath(),
-        i.arc(0, 0, 5.6, 0, V),
+        i.arc(0, 0, 6.4, 0, V),
+        (i.fillStyle = "#ff9ab8"),
+        i.fill(),
+        i.beginPath(),
+        i.arc(0, 0, 4.4, 0, V),
+        (i.fillStyle = "#ffffff"),
+        i.fill(),
+        (i.lineWidth = 1.4),
+        (i.strokeStyle = "rgba(255,210,225,0.95)"),
+        i.beginPath(),
+        i.arc(0, 0, 9.6, 0, V),
         i.stroke());
     })),
       (o.bullet_player = te(16, 34, e, (i) => {
@@ -6949,7 +7038,7 @@ html.sbPulseR #vpad-badge { right: auto !important; left: calc(10px + env(safe-a
         return;
       case "bullet_enemy": {
         let i = f.t || 0,
-          h = (f.scale || 1) * (1 + 0.08 * Math.sin(i * 22 + s * 0.1));
+          h = (f.scale || 1) * (f.still ? 1 : 1 + 0.08 * Math.sin(i * 22 + s * 0.1));
         H(e, $.fx.bullet_enemy, s, r, h, 0, f.alpha == null ? 1 : f.alpha);
         return;
       }
@@ -9082,7 +9171,7 @@ html.sbPulseR #vpad-badge { right: auto !important; left: calc(10px + env(safe-a
     }
     Pu_draw(f, s, r); // [powerups] capsules, wingman, extra shots
     if ((Ue("eb"), !h.eb))
-      for (let S of f.eb) S.y < xs || S.y > Ee + 20 || ie.draw(L, "bullet_enemy", S.x, S.y, { t: s });
+      for (let S of f.eb) S.y < xs || S.y > Ee + 20 || ie.draw(L, "bullet_enemy", S.x, S.y, { t: s, still: r }); // [overdrive] no size pulse with reduced motion
     Ue("player");
     let T = f.player;
     if (T.alive) {
@@ -9437,7 +9526,15 @@ html.sbPulseR #vpad-badge { right: auto !important; left: calc(10px + env(safe-a
   Me("bSettings", () => {
     ((_s = "sTitle"), ye("sSettings"));
   });
-  Me("bHow", () => ye("sHow"));
+  Me("bHow", () => (How_more(!1), ye("sHow")));
+  function How_more(on) {
+    // [overdrive] collapsible "More details" in How to Play (a real button, so the controller highlight reaches it)
+    let b = q("bHowMore"),
+      m = q("howMore");
+    (m.classList.toggle("hidden", !on), b.setAttribute("aria-expanded", on ? "true" : "false"), (b.textContent = on ? "FEWER DETAILS ▴" : "MORE DETAILS ▾"));
+    on && m.scrollIntoView({ block: "nearest", behavior: "auto" });
+  }
+  Me("bHowMore", () => How_more(q("howMore").classList.contains("hidden")));
   Me("bPlayers", () => Co_toggle()); // [coop]
   Me("bPSettings", () => {
     ((_s = "sPause"), ye("sSettings"));
